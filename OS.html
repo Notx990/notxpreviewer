@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOTX | Cyber Suite</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00e6;
+            --bg: #030305;
+            --panel: rgba(13, 13, 15, 0.95);
+            --border: rgba(0, 242, 255, 0.3);
+            --text: #e0faff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; height: 100vh; overflow: hidden; }
+
+        #particles-js { position: fixed; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+        /* --- Login Overlay --- */
+        #login-overlay {
+            position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(25px);
+        }
+        .glass-card {
+            background: var(--panel); border: 2px solid var(--neon-blue);
+            padding: 40px; border-radius: 20px; 
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.2); text-align: center;
+            position: relative; overflow: hidden;
+        }
+        /* Scanning Line Animation */
+        .glass-card::before {
+            content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue));
+            animation: scan 3s linear infinite;
+        }
+        @keyframes scan { 0% { left: -100%; } 100% { left: 100%; } }
+
+        .login-input {
+            width: 100%; padding: 14px; margin: 12px 0;
+            background: rgba(0,0,0,0.7); border: 1px solid var(--border);
+            color: var(--neon-blue); border-radius: 8px; outline: none;
+            font-family: 'JetBrains Mono', monospace; text-align: center;
+        }
+        .neon-btn {
+            padding: 12px 25px; background: var(--neon-blue);
+            border: none; color: black; font-weight: 800; cursor: pointer;
+            border-radius: 8px; box-shadow: 0 0 20px var(--neon-blue);
+            text-transform: uppercase; letter-spacing: 2px; transition: 0.3s;
+        }
+        .neon-btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+        /* --- Main Interface --- */
+        header { 
+            padding: 1.2rem 2.5rem; background: var(--panel); border-bottom: 2px solid var(--neon-blue);
+            display: flex; justify-content: space-between; align-items: center;
+            position: relative; z-index: 10; box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+        .neon-text { text-shadow: 0 0 15px var(--neon-blue); letter-spacing: 6px; font-weight: 600; }
+
+        .main-container { display: flex; flex: 1; height: calc(100vh - 78px); position: relative; z-index: 5; padding: 15px; gap: 15px; }
+
+        /* Workspace Sidebar */
+        .sidebar { 
+            width: 70px; background: var(--panel); border: 2px solid var(--neon-blue);
+            border-radius: 15px; display: flex; flex-direction: column; 
+            align-items: center; padding: 25px 0; gap: 30px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.1);
+        }
+        .tool-icon { color: var(--neon-blue); font-size: 1.4rem; cursor: pointer; transition: 0.3s; opacity: 0.6; }
+        .tool-icon:hover { opacity: 1; transform: scale(1.2); text-shadow: 0 0 20px var(--neon-blue); }
+
+        /* Dual Pane Content */
+        .workspace { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 15px; }
+
+        .pane { 
+            background: var(--panel); border: 2px solid var(--neon-blue);
+            border-radius: 15px; display: flex; flex-direction: column; 
+            overflow: hidden; box-shadow: 0 0 20px rgba(0, 242, 255, 0.1);
+            position: relative;
+        }
+        .pane-header { 
+            padding: 12px 20px; font-size: 0.75rem; color: var(--neon-blue); 
+            text-transform: uppercase; letter-spacing: 3px; border-bottom: 1px solid var(--border);
+            background: rgba(0, 242, 255, 0.05); font-weight: 600;
+        }
+
+        #monaco-editor { flex: 1; }
+        #preview-frame { flex: 1; background: #fff; margin: 15px; border-radius: 10px; border: 1px solid var(--neon-blue); }
+
+        #debug-console { 
+            height: 180px; background: rgba(0,0,0,0.9); padding: 15px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; overflow-y: auto;
+            border-top: 1px solid var(--border); color: #00ff88;
+        }
+
+        .lux-select { background: #000; color: var(--neon-blue); border: 1px solid var(--neon-blue); padding: 5px 15px; border-radius: 6px; outline: none; }
+    </style>
+</head>
+<body>
+
+    <div id="particles-js"></div>
+
+    <div id="login-overlay">
+        <div class="glass-card" style="width: 380px;">
+            <h2 class="neon-text" style="margin-bottom: 5px;">NOTX</h2>
+            <p style="font-size: 0.6rem; color: var(--neon-pink); margin-bottom: 25px; letter-spacing: 2px;">AUTHENTICATION_REQUIRED</p>
+            <input type="text" id="username" class="login-input" placeholder="OPERATOR_ID">
+            <input type="password" id="password" class="login-input" placeholder="ACCESS_KEY">
+            <button class="neon-btn" style="width: 100%;" onclick="validateLogin()">DECRYPT</button>
+            <p id="fail-count" style="margin-top: 15px; font-size: 0.7rem; color: #ff453a;"></p>
+        </div>
+    </div>
+
+    <header>
+        <div class="logo neon-text">NOTX</div>
+        <div style="display:flex; gap:15px; align-items: center;">
+            <select id="langSelect" class="lux-select" onchange="updateLang()">
+                <option value="javascript">JS_ENGINE</option>
+                <option value="html">HTML_LAYER</option>
+            </select>
+            <button class="neon-btn" style="padding: 8px 20px; font-size: 0.7rem;" onclick="bootSequence()">RUN_CORE</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <i class="fa-solid fa-code tool-icon"></i>
+            <i class="fa-solid fa-wand-magic-sparkles tool-icon" onclick="formatCode()"></i>
+            <i class="fa-solid fa-bug tool-icon"></i>
+            <i class="fa-solid fa-power-off tool-icon" style="margin-top:auto; color: var(--neon-pink)" onclick="location.reload()"></i>
+        </aside>
+
+        <div class="workspace">
+            <div class="pane">
+                <div class="pane-header">Source_Matrix</div>
+                <div id="monaco-editor"></div>
+            </div>
+
+            <div class="pane">
+                <div class="pane-header">Render_Node</div>
+                <iframe id="preview-frame"></iframe>
+                <div id="debug-console"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+    
+    <script>
+        const DISCORD_URL = "https://discord.com/api/webhooks/1474485865937109198/s_aEqNNPGinV8E_oue21C1RClmUfaamjHBtudFGSvrQR1_3i4UIMJcvrXN2Odh3yOrrb";
+        let attempts = 0;
+
+        async function logToDiscord(user, status) {
+            const payload = {
+                embeds: [{
+                    title: status === "SUCCESS" ? "🔓 ACCESS GRANTED" : "🚨 SECURITY BREACH",
+                    color: status === "SUCCESS" ? 65535 : 16711680,
+                    fields: [
+                        { name: "Operator", value: user || "UNKNOWN", inline: true },
+                        { name: "Event", value: status, inline: true }
+                    ],
+                    footer: { text: "NOTX Security Protocol" }
+                }]
+            };
+            fetch(DISCORD_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        }
+
+        function validateLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            if(u === "notx" && p === "1") {
+                logToDiscord(u, "SUCCESS");
+                document.getElementById('login-overlay').style.display = 'none';
+            } else {
+                attempts++;
+                document.getElementById('fail-count').innerText = `BREACH_ATTEMPT: ${attempts}/3`;
+                if(attempts >= 3) {
+                    logToDiscord(u || "INTRUDER", "SELF_DESTRUCT");
+                    document.body.innerHTML = "<div style='height:100vh; display:flex; align-items:center; justify-content:center; background:black; color:red; font-family:monospace; font-size:2rem;'>SYSTEM PURGED.</div>";
+                    setTimeout(() => { window.close(); }, 2000);
+                }
+            }
+        }
+
+        particlesJS('particles-js', {
+            particles: {
+                number: { value: 60 },
+                color: { value: '#00f2ff' },
+                opacity: { value: 0.2 },
+                size: { value: 1.5 },
+                line_linked: { enable: true, color: '#00f2ff', opacity: 0.1 },
+                move: { enable: true, speed: 1.2 }
+            }
+        });
+
+        let editor;
+        require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs' }});
+        require(['vs/editor/editor.main'], function() {
+            editor = monaco.editor.create(document.getElementById('monaco-editor'), {
+                value: "// NOTX SYSTEM READY...\nconsole.log('Neural link established.');",
+                language: 'javascript', theme: 'vs-dark', automaticLayout: true,
+                fontSize: 14, fontFamily: 'JetBrains Mono',
+                colors: { 'editor.background': '#0d0d0f' }
+            });
+        });
+
+        function bootSequence() {
+            const consoleEl = document.getElementById('debug-console');
+            const lines = ["> CONNECTING TO CORE...", "> AUTH_TOKEN_VALIDATED", "> EXECUTING PAYLOAD..."];
+            consoleEl.innerHTML = "";
+            lines.forEach((line, i) => {
+                setTimeout(() => {
+                    consoleEl.innerHTML += `<div>${line}</div>`;
+                    if(i === lines.length - 1) runEngine();
+                    consoleEl.scrollTop = consoleEl.scrollHeight;
+                }, i * 200);
+            });
+        }
+
+        function runEngine() {
+            const lang = document.getElementById('langSelect').value;
+            const code = editor.getValue();
+            const consoleEl = document.getElementById('debug-console');
+            if(lang === 'javascript') {
+                try {
+                    const old = console.log;
+                    console.log = (m) => { consoleEl.innerHTML += `<div style="color:var(--neon-blue)">[STDOUT]: ${m}</div>`; };
+                    eval(code);
+                    console.log = old;
+                } catch(e) { consoleEl.innerHTML += `<div style="color:var(--neon-pink)">[ERR]: ${e.message}</div>`; }
+            } else { document.getElementById('preview-frame').srcdoc = code; }
+        }
+
+        function formatCode() { editor.getAction('editor.action.formatDocument').run(); }
+        function updateLang() { monaco.editor.setModelLanguage(editor.getModel(), document.getElementById('langSelect').value); }
+    </script>
+</body>
+</html>
